@@ -85,6 +85,9 @@ body { font-family: 'Montserrat', sans-serif; color: var(--text-main); backgroun
 .ornament:hover, .ornament:active { transform: translate(-50%, -50%) scale(1.15) !important; z-index: 5; }
 .camera.focus-mode .ornament.focused { z-index: 100; transform: translate(-50%, -50%) scale(1.8); filter: drop-shadow(0 0 25px rgba(255,255,255,0.9)) drop-shadow(0 0 50px rgba(232,195,123,0.6)); animation: focusShake 2s infinite ease-in-out; transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1); }
 .camera.focus-mode .ornament.focused::after { content: ''; position: absolute; inset: -20px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,0.5), transparent 70%); animation: focusPulse 1.5s ease-in-out infinite; z-index: -1; }
+/* ИСПРАВЛЕНИЕ: Цифра не исчезает при фокусе */
+.camera.focus-mode .ornament.focused span { display: block !important; opacity: 1 !important; transform: scale(1) !important; }
+
 @keyframes focusShake { 0%, 100% { transform: translate(-50%, -50%) scale(1.8) rotate(0deg); } 25% { transform: translate(-51%, -50%) scale(1.8) rotate(-2deg); } 75% { transform: translate(-49%, -50%) scale(1.8) rotate(2deg); } }
 @keyframes focusPulse { 0%, 100% { opacity: 0.6; transform: scale(1); } 50% { opacity: 1; transform: scale(1.2); } }
 
@@ -355,8 +358,7 @@ const STORAGE_KEY_PROGRESS = 'advent_progress_' + YEAR;
 const STORAGE_KEY_USER = 'advent_user';
 
 // ВОПРОСЫ ДЛЯ ВСЕХ 24 ДНЕЙ
-// type: 'audio', 'image', 'text'
-// correct: 0 (правильный вариант всегда стоит первым в массиве options, я его перемешаю при показе)
+// Исправил вопросы с елочкой и варианты ответов в музыке
 const ALL_DAYS_QUESTIONS = {
     1: [
         { type: 'audio', question: "Песня «Расскажи, Снегурочка, где была?». Из какого она мультфильма?", src: "music_1.mp3", options: ["Ну, погоди!", "Простоквашино", "Умка", "Смешарики"], correct: 0 },
@@ -656,7 +658,7 @@ function renderTree() {
         el.style.animationDelay = (day * 25) + 'ms';
         el.style.setProperty('--tint', ORNAMENT_TINTS[(day - 1) % ORNAMENT_TINTS.length]);
         el.innerHTML = `<span>${day}</span>`;
-        el.addEventListener('click', (e) => { e.stopPropagation(); onDayClick(day, status); });
+        el.addEventListener('click', (e) => { e.stopPropagation(); onDayClick(day, status, pos); });
         stage.appendChild(el);
     }
 
@@ -672,7 +674,7 @@ function renderTree() {
         <svg class="star-svg" viewBox="0 0 100 100"><defs><linearGradient id="starGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff3c0"/><stop offset="50%" stop-color="#ffd700"/><stop offset="100%" stop-color="#ff9500"/></linearGradient></defs><polygon points="50,5 61,38 96,38 68,58 78,92 50,72 22,92 32,58 4,38 39,38" fill="url(#starGrad)" stroke="#b8860b" stroke-width="1.5"/></svg>
         <span class="star-number">24</span>
     `;
-    star.addEventListener('click', (e) => { e.stopPropagation(); onDayClick(24, status24); });
+    star.addEventListener('click', (e) => { e.stopPropagation(); onDayClick(24, status24, STAR_POS); });
     stage.appendChild(star);
 }
 
@@ -693,40 +695,74 @@ function updateTodayInfo() {
     }
 }
 
-function runIntroCinematic() {
+function zoomToPoint(targetLeft, targetTop, isStar = false, callback = null) {
     const camera = document.getElementById('camera');
     const stage = document.getElementById('treeStage');
     if (!camera || !stage) return;
 
-    const today = TEST_MODE ? 1 : getTodayDayNumber();
-    const target = (today && ORNAMENT_POSITIONS[today]) ? ORNAMENT_POSITIONS[today] : ORNAMENT_POSITIONS[1];
-    const targetEl = document.getElementById(`ornament-${today}`) || document.getElementById(`star-node`);
-
-    const txBall = (50 - target.left) + '%';
-    const tyBall = (50 - target.top) + '%';
-    const txStar = (50 - STAR_POS.left) + '%';
-    const tyStar = (50 - STAR_POS.top) + '%';
+    const tx = (50 - targetLeft) + '%';
+    const ty = (50 - targetTop) + '%';
 
     camera.classList.remove('focus-mode');
-    if (targetEl) targetEl.classList.remove('focused');
     camera.style.transform = 'scale(1)';
     stage.style.transform = 'translate(0, 0)';
 
     requestAnimationFrame(() => {
-        camera.animate([{ transform: 'scale(1)' }, { transform: 'scale(2.4)' }], { duration: 1700, easing: 'cubic-bezier(0.65,0,0.35,1)', fill: 'forwards' });
-        stage.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${txStar}, ${tyStar})` }], { duration: 1400, easing: 'cubic-bezier(0.65,0,0.35,1)', fill: 'forwards' });
+        // Зум
+        camera.animate([{ transform: 'scale(1)' }, { transform: 'scale(2.4)' }], { duration: 1200, easing: 'cubic-bezier(0.65,0,0.35,1)', fill: 'forwards' });
+        // Перемещение к точке
+        stage.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${tx}, ${ty})` }], { duration: 1200, easing: 'cubic-bezier(0.65,0,0.35,1)', fill: 'forwards' });
 
         setTimeout(() => {
-            stage.animate([{ transform: `translate(${txStar}, ${tyStar})` }, { transform: `translate(${txBall}, ${tyBall})` }], { duration: 1300, easing: 'cubic-bezier(0.65,0,0.35,1)', fill: 'forwards' });
+            camera.classList.add('focus-mode');
+            if (isStar) {
+                document.getElementById('star-node').classList.add('focused');
+            } else {
+                document.getElementById('ornament-' + currentDay).classList.add('focused');
+            }
+            const hint = document.getElementById('treeHint');
+            if(hint) hint.textContent = "Нажми на шар или в сторону, чтобы вернуться";
+            if (callback) callback();
+        }, 1200);
+    });
+}
+
+function runIntroCinematic() {
+    const today = TEST_MODE ? 1 : getTodayDayNumber();
+    const target = (today && ORNAMENT_POSITIONS[today]) ? ORNAMENT_POSITIONS[today] : ORNAMENT_POSITIONS[1];
+    const isStar = (today === 24);
+
+    // Сначала на звезду, потом на шар
+    const camera = document.getElementById('camera');
+    const stage = document.getElementById('treeStage');
+    const txStar = (50 - STAR_POS.left) + '%';
+    const tyStar = (50 - STAR_POS.top) + '%';
+
+    camera.classList.remove('focus-mode');
+    camera.style.transform = 'scale(1)';
+    stage.style.transform = 'translate(0, 0)';
+
+    requestAnimationFrame(() => {
+        camera.animate([{ transform: 'scale(1)' }, { transform: 'scale(2.4)' }], { duration: 1200, easing: 'cubic-bezier(0.65,0,0.35,1)', fill: 'forwards' });
+        stage.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${txStar}, ${tyStar})` }], { duration: 1200, easing: 'cubic-bezier(0.65,0,0.35,1)', fill: 'forwards' });
+
+        setTimeout(() => {
+            const txBall = (50 - target.left) + '%';
+            const tyBall = (50 - target.top) + '%';
+            stage.animate([{ transform: `translate(${txStar}, ${tyStar})` }, { transform: `translate(${txBall}, ${tyBall})` }], { duration: 1000, easing: 'cubic-bezier(0.65,0,0.35,1)', fill: 'forwards' });
+
             setTimeout(() => {
-                if (targetEl) {
-                    camera.classList.add('focus-mode');
-                    targetEl.classList.add('focused');
-                    const hint = document.getElementById('treeHint');
-                    if(hint) hint.textContent = "Нажми на шар или в сторону, чтобы вернуться";
+                camera.classList.add('focus-mode');
+                if (isStar) {
+                    document.getElementById('star-node').classList.add('focused');
+                } else {
+                    const el = document.getElementById(`ornament-${today}`);
+                    if(el) el.classList.add('focused');
                 }
-            }, 1300);
-        }, 1700 + 400);
+                const hint = document.getElementById('treeHint');
+                if(hint) hint.textContent = "Нажми на шар или в сторону, чтобы вернуться";
+            }, 1000);
+        }, 1200);
     });
 }
 
@@ -750,11 +786,21 @@ function zoomOutToTree() {
     stage.animate([{ transform: stage.style.transform }, { transform: 'translate(0,0)' }], { duration: 1200, easing: 'cubic-bezier(0.65,0,0.35,1)', fill: 'forwards' });
 }
 
-function onDayClick(day, status) {
-    if (status === 'available') openTest(day);
-    else if (status === 'locked') showToast('Этот шар ещё закрыт');
-    else if (status === 'missed') showToast('Этот день уже прошёл.');
-    else if (status === 'completed') showToast('Вы уже прошли это задание ✓ (кликните в сторону, чтобы вернуться)');
+function onDayClick(day, status, pos) {
+    if (status === 'available' || status === 'completed') {
+        currentDay = day;
+        const isStar = (day === 24);
+        zoomToPoint(pos.left, pos.top, isStar, () => {
+            setTimeout(() => {
+                if (status === 'available') openTest(day);
+                else showToast('Вы уже прошли это задание ✓ (кликните в сторону, чтобы вернуться)');
+            }, 500);
+        });
+    } else if (status === 'locked') {
+        showToast('Этот шар ещё закрыт');
+    } else if (status === 'missed') {
+        showToast('Этот день уже прошёл.');
+    }
 }
 
 function showScreen(name) {
@@ -830,7 +876,6 @@ function loadQuestion() {
     optionsEl.innerHTML = '';
     setTimeout(() => qEl.classList.add('visible'), 50);
 
-    // Перемешиваем варианты для каждого вопроса
     let shuffledOptions = [...q.options];
     for (let i = shuffledOptions.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -876,7 +921,6 @@ function selectOption(index, div, shuffledOptions) {
     document.querySelectorAll('.option').forEach(el => el.classList.remove('selected'));
     div.classList.add('selected');
     
-    // Определяем правильный ответ после перемешивания
     const q = questions[currentQuestion];
     const correctText = q.options[q.correct];
     const isCorrect = shuffledOptions[index] === correctText;
@@ -921,6 +965,9 @@ function finishDayAndShowCurtains() {
         if (error) console.error('Ошибка Supabase:', error);
     }
     saveToSupabase();
+
+    // СКРЫВАЕМ ЭКРАН ТЕСТА СРАЗУ, чтобы вопросы не просвечивали
+    document.getElementById('screen-test').classList.remove('active');
 
     if (currentDay === 24) {
         showResultsScreen();
