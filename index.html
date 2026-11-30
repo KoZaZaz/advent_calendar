@@ -85,8 +85,10 @@ body { font-family: 'Montserrat', sans-serif; color: var(--text-main); backgroun
 .ornament:hover, .ornament:active { transform: translate(-50%, -50%) scale(1.15) !important; z-index: 5; }
 .camera.focus-mode .ornament.focused { z-index: 100; transform: translate(-50%, -50%) scale(1.8); filter: drop-shadow(0 0 25px rgba(255,255,255,0.9)) drop-shadow(0 0 50px rgba(232,195,123,0.6)); animation: focusShake 2s infinite ease-in-out; transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1); }
 .camera.focus-mode .ornament.focused::after { content: ''; position: absolute; inset: -20px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,0.5), transparent 70%); animation: focusPulse 1.5s ease-in-out infinite; z-index: -1; }
+/* ИСПРАВЛЕНИЕ: Цифра не исчезает при фокусе */
 .camera.focus-mode .ornament.focused span { display: block !important; opacity: 1 !important; transform: scale(1) !important; }
-.camera.focus-mode .ornament.completed.focused::after { content: '✓' !important; background: none !important; font-size: 2em; z-index: 10; text-shadow: 0 0 10px rgba(255,255,255,1); }
+/* ИСПРАВЛЕНИЕ: Если шар пройден, при фокусе показываем галочку */
+.camera.focus-mode .ornament.completed.focused::after { content: '✓' !important; background: rgba(52, 211, 153, 0.2) !important; font-size: 2em; z-index: 10; text-shadow: 0 0 10px rgba(52,211,153,1); }
 .camera.focus-mode .ornament.completed.focused span { display: none !important; }
 
 @keyframes focusShake { 0%, 100% { transform: translate(-50%, -50%) scale(1.8) rotate(0deg); } 25% { transform: translate(-51%, -50%) scale(1.8) rotate(-2deg); } 75% { transform: translate(-49%, -50%) scale(1.8) rotate(2deg); } }
@@ -101,7 +103,8 @@ body { font-family: 'Montserrat', sans-serif; color: var(--text-main); backgroun
 .star-node .star-glow { position: absolute; inset: -20%; border-radius: 50%; background: radial-gradient(circle, rgba(255,215,0,0.6), transparent 70%); opacity: 0.5; z-index: -1; pointer-events: none; }
 @keyframes starGlow { 0%, 100% { opacity: 0.4; transform: scale(1); } 50% { opacity: 1; transform: scale(1.2); } }
 .star-node:hover, .star-node:active { transform: translate(-50%, -50%) scale(1.15) !important; }
-.star-node .star-number { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: clamp(12px, 2.5vw, 18px); font-weight: 800; color: #1a1c3b; white-space: nowrap; z-index: 10; }
+.star-node .star-number { position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); font-size: clamp(9px, 1.8vw, 12px); font-weight: 800; color: #1a1c3b; background: var(--gold); padding: 1px 6px; border-radius: 8px; box-shadow: 0 2px 8px rgba(232,195,123,0.6); white-space: nowrap; }
+.star-node.completed .star-number { display: none; }
 
 .today-info { margin-top: 20px; display: inline-block; padding: 8px 18px; border-radius: 20px; font-size: 12px; font-weight: 600; color: var(--gold); background: rgba(232, 195, 123, 0.1); border: 1px solid rgba(232, 195, 123, 0.3); }
 .tree-hint { margin-top: 14px; font-size: 12px; color: var(--text-dim); letter-spacing: 1px; text-transform: uppercase; }
@@ -351,180 +354,180 @@ const SUPABASE_KEY = 'sb_publishable_oF3y0m3X_YVM-Em4mjSYug_pbctmn99';
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ================= ДАННЫЕ ================= */
+const TEST_MODE = true; // Поставь false, когда будешь запускать для всех
 const YEAR = new Date().getFullYear();
 const TOTAL_DAYS = 24;
 const STORAGE_KEY_PROGRESS = 'advent_progress_' + YEAR;
 const STORAGE_KEY_USER = 'advent_user';
-const STORAGE_KEY_ANSWERS = 'advent_answers';
 
 const ALL_DAYS_QUESTIONS = {
     1: [
-        { type: 'audio', question: "Из какого мультфильма эта песня?", src: "music_1.mp3", options: ["Ну, погоди!", "Простоквашино", "Умка", "Смешарики"], correct: 0 },
+        { type: 'audio', question: "Песня «Расскажи, Снегурочка, где была?». Из какого она мультфильма?", src: "music_1.mp3", options: ["Ну, погоди!", "Простоквашино", "Умка", "Смешарики"], correct: 0 },
         { type: 'text', question: "Как зовут мальчика, который остался один дома на Рождество?", options: ["Кевин", "Макс", "Джек", "Гарри"], correct: 0 },
         { type: 'text', question: "Кто приходит в каждый дом в Новый год с большим мешком? Шуба, шапка, красный нос, это дедушка...", options: ["Мороз", "Санта", "Гринч", "Петя"], correct: 0 },
         { type: 'image', question: "На фото — популярный новогодний салат. Как он называется?", src: "pic_1.jpg", options: ["Оливье", "Винегрет", "Цезарь", "Мимоза"], correct: 0 },
         { type: 'text', question: "Какой зимний напиток часто пьют с маршмеллоу (зефирками)?", options: ["Какао", "Чай", "Кофе", "Морс"], correct: 0 }
     ],
     2: [
-        { type: 'audio', question: "Что вы слышите?", src: "music_2.mp3", options: ["Салют / Фейерверк", "Хлопушка", "Гром", "Петарда"], correct: 0 },
+        { type: 'audio', question: "Что вы слышите? (Звук выстрелов в небо, разноцветные огни).", src: "music_2.mp3", options: ["Салют / Фейерверк", "Хлопушка", "Гром", "Петарда"], correct: 0 },
         { type: 'text', question: "Кто из персонажей пел знаменитую песню «Кабы не было зимы...» в «Простоквашино»?", options: ["Мама дяди Фёдора", "Матроскин", "Шарик", "Печкин"], correct: 0 },
         { type: 'text', question: "Всё лето стояли, зимы ожидали. Дождались поры — помчались с горы.", options: ["Санки", "Лыжи", "Коньки", "Сноуборд"], correct: 0 },
         { type: 'image', question: "Этот город считается родиной российского Деда Мороза. Что это за город?", src: "pic_2.jpg", options: ["Великий Устюг", "Кострома", "Москва", "Санкт-Петербург"], correct: 0 },
         { type: 'text', question: "Как называется главная башня Московского Кремля, на которой находятся часы с боем?", options: ["Спасская", "Кремлёвская", "Красная", "Главная"], correct: 0 }
     ],
     3: [
-        { type: 'audio', question: "Как называется эта песня?", src: "music_3.mp3", options: ["В лесу родилась ёлочка", "Новогодняя", "Снежинка", "Зима"], correct: 0 },
+        { type: 'audio', question: "Песня «В лесу родилась ёлочка».", src: "music_3.mp3", options: ["В лесу родилась ёлочка", "Новогодняя", "Снежинка", "Зима"], correct: 0 },
         { type: 'text', question: "Кто украл Рождество у жителей Ктограда?", options: ["Гринч", "Макс", "Джек", "Кощей"], correct: 0 },
-        { type: 'text', question: "С неба падают пушинки, Лёгкие, как лепестки. Но попробуй их поймать — Сразу станут каплей тут же.", options: ["Снежинки", "Звезды", "Льдинки", "Капли"], correct: 0 },
+        { type: 'text', question: "Красавица какая — стоит, светло сверкая, как пышно убрана... Скажите, кто она?", options: ["Ёлка", "Снегурочка", "Звезда", "Снежинка"], correct: 0 },
         { type: 'image', question: "Что за зимний атрибут изображен на фото?", src: "pic_3.jpg", options: ["Снежинка", "Звезда", "Снеговик", "Иней"], correct: 0 },
         { type: 'text', question: "Какое дерево является главным символом Нового года в России?", options: ["Ель / Ёлка", "Сосна", "Дуб", "Берёза"], correct: 0 }
     ],
     4: [
-        { type: 'audio', question: "Из какого мультфильма эта песня?", src: "music_4.mp3", options: ["Простоквашино", "Ну, погоди!", "Умка", "Смешарики"], correct: 0 },
-        { type: 'text', question: "Куда уехала семья Кевина в «Один дома»?", options: ["Париж", "Лондон", "Рим", "Нью-Йорк"], correct: 0 },
+        { type: 'audio', question: "Песня «Кабы не было зимы» из этого мультфильма.", src: "music_4.mp3", options: ["Простоквашино", "Ну, погоди!", "Умка", "Смешарики"], correct: 0 },
+        { type: 'text', question: "Как зовут зеленого персонажа, который ненавидит Рождество?", options: ["Гринч", "Джек", "Макс", "Шрек"], correct: 0 },
         { type: 'text', question: "Он всю зиму пролежал, а весною побежал.", options: ["Снег", "Лёд", "Санки", "Лыжи"], correct: 0 },
         { type: 'image', question: "Какой фрукт в России является неотъемлемым атрибутом Нового года?", src: "pic_4.jpg", options: ["Мандарин", "Яблоко", "Апельсин", "Банан"], correct: 0 },
         { type: 'text', question: "Как называется традиционный новогодний салат, в состав которого входят горошек, колбаса и майонез?", options: ["Оливье", "Винегрет", "Мимоза", "Цезарь"], correct: 0 }
     ],
     5: [
         { type: 'audio', question: "Очень популярная песня Глюкозы, которую все поют на Новый год. Как она называется?", src: "music_5.mp3", options: ["А снег идёт", "Снежинка", "Зима", "Новогодняя"], correct: 0 },
-        { type: 'text', question: "Как звали сову главного героя из фильма Гарри Поттер?", options: ["Букля", "Хедвиг", "Сова", "Финист"], correct: 0 },
+        { type: 'text', question: "Куда уехала семья Кевина в «Один дома»?", options: ["Париж", "Лондон", "Рим", "Нью-Йорк"], correct: 0 },
         { type: 'text', question: "Снег на полях, лёд на реках, вьюга гуляет. Когда это бывает?", options: ["Зимой", "Летом", "Осенью", "Весной"], correct: 0 },
         { type: 'image', question: "Как называется традиционный новогодний напиток, который часто пьют дети (с молоком)?", src: "pic_5.jpg", options: ["Какао", "Чай", "Кофе", "Морс"], correct: 0 },
         { type: 'text', question: "Как называется зимняя обувь для катания на льду?", options: ["Коньки", "Лыжи", "Санки", "Валенки"], correct: 0 }
     ],
     6: [
-        { type: 'audio', question: "Что вы слышите?", src: "music_6.mp3", options: ["Бубенцы / Колокольчики", "Куранты", "Хлопушка", "Салют"], correct: 0 },
+        { type: 'audio', question: "Что вы слышите? (Звон металлических колокольчиков на санях).", src: "music_6.mp3", options: ["Бубенцы / Колокольчики", "Куранты", "Хлопушка", "Салют"], correct: 0 },
         { type: 'text', question: "Как звали кота из «Простоквашино»?", options: ["Матроскин", "Шарик", "Печкин", "Леопольд"], correct: 0 },
         { type: 'text', question: "Белый дед, белее нет. Старый, горбатый, лежит на избе, весь год пролежит, никто его не поднимет.", options: ["Сугроб", "Снеговик", "Дед Мороз", "Лёд"], correct: 0 },
         { type: 'image', question: "Что за традиционное новогоднее угощение (круглое, с глазурью)?", src: "pic_6.jpg", options: ["Пряник", "Печенье", "Торт", "Блин"], correct: 0 },
         { type: 'text', question: "Как зовут главного зимнего волшебника в России?", options: ["Дед Мороз", "Санта-Клаус", "Йоулупукки", "Гринч"], correct: 0 }
     ],
     7: [
-        { type: 'audio', question: "Как называется эта песня?", src: "music_7.mp3", options: ["Звенит январская вьюга", "А снег идёт", "Снежинка", "Зима"], correct: 0 },
-        { type: 'text', question: "В каком фильме есть фраза «Какая гадость эта ваша заливная рыба!»", options: ["Ирония судьбы", "Служебный роман", "Чародеи", "Ёлки"], correct: 0 },
+        { type: 'audio', question: "Песня «Звенит январская вьюга».", src: "music_7.mp3", options: ["Звенит январская вьюга", "А снег идёт", "Снежинка", "Зима"], correct: 0 },
+        { type: 'text', question: "В каком фильме герой по имени Гарри учится в школе магии и отмечает там Рождество?", options: ["Гарри Поттер", "Властелин колец", "Хроники Нарнии", "Фантастические твари"], correct: 0 },
         { type: 'text', question: "В новой стене, в круглом окне днём стекло разбито, за ночь вставлено.", options: ["Прорубь", "Окно", "Лёд", "Зеркало"], correct: 0 },
         { type: 'image', question: "Кто этот исторический правитель, перенесший Новый год на 1 января?", src: "pic_7.jpg", options: ["Петр I", "Иван Грозный", "Екатерина II", "Николай II"], correct: 0 },
         { type: 'text', question: "Как называется палка Деда Мороза?", options: ["Посох", "Трость", "Палка", "Жезл"], correct: 0 }
     ],
     8: [
-        { type: 'audio', question: "Что вы слышите?", src: "music_8.mp3", options: ["Бой курантов", "Бубенцы", "Хлопушка", "Салют"], correct: 0 },
+        { type: 'audio', question: "Что вы слышите? (Звон металла, громкий бой).", src: "music_8.mp3", options: ["Бой курантов", "Бубенцы", "Хлопушка", "Салют"], correct: 0 },
         { type: 'text', question: "Куда едет поезд в «Полярный экспресс»?", options: ["На северный полюс", "В Париж", "В Лондон", "На Луну"], correct: 0 },
         { type: 'text', question: "Гуляет в поле, да не конь. Летает на воле, да не птица.", options: ["Вьюга / Метель", "Ветер", "Снег", "Буран"], correct: 0 },
         { type: 'image', question: "Кадр из популярного мультсериала, где девочка и медведь встречают Новый год. Как он называется?", src: "pic_8.jpg", options: ["Маша и Медведь", "Смешарики", "Лунтик", "Три кота"], correct: 0 },
         { type: 'text', question: "Сколько ударов обычно делают куранты в новогоднюю ночь?", options: ["12", "10", "15", "24"], correct: 0 }
     ],
     9: [
-        { type: 'audio', question: "Из какого мультфильма эта песня?", src: "music_9.mp3", options: ["Умка", "Простоквашино", "Ну, погоди!", "Смешарики"], correct: 0 },
+        { type: 'audio', question: "Песня «Колыбельная медведицы». Из какого она мультфильма?", src: "music_9.mp3", options: ["Умка", "Простоквашино", "Ну, погоди!", "Смешарики"], correct: 0 },
         { type: 'text', question: "Какой популярный напиток пили персонажи в Гарри Поттере?", options: ["Сливочное пиво", "Квас", "Морс", "Компот"], correct: 0 },
         { type: 'text', question: "Два березовых коня по снегам несут меня. Кони эти рыжи, а зовут их...", options: ["Лыжи", "Коньки", "Санки", "Сани"], correct: 0 },
         { type: 'image', question: "Что это за новогоднее украшение?", src: "pic_9.jpg", options: ["Мишура / Дождик", "Гирлянда", "Лента", "Бусы"], correct: 0 },
         { type: 'text', question: "Как зовут внучку Деда Мороза?", options: ["Снегурочка", "Снежинка", "Снежная королева", "Метель"], correct: 0 }
     ],
     10: [
-        { type: 'audio', question: "Как называется эта песня?", src: "music_10.mp3", options: ["Три белых коня", "Звенит январская вьюга", "Снегири", "Зима"], correct: 0 },
+        { type: 'audio', question: "Песня «Три белых коня».", src: "music_10.mp3", options: ["Три белых коня", "Звенит январская вьюга", "Снегири", "Зима"], correct: 0 },
         { type: 'text', question: "Как звали воришку Рождества из «Кошмар перед Рождеством»?", options: ["Джек", "Гринч", "Макс", "Скеллингтон"], correct: 0 },
-        { type: 'text', question: "Круглый, яркий, хрупкий чуть, На веточке висит, не плачет. Мы его повесим смело — Станет ёлочка нарядней.", options: ["Ёлочный шар", "Шишка", "Сосулька", "Звезда"], correct: 0 },
+        { type: 'text', question: "Одеяло белое не руками сделано. Не ткалось и не кроилось, с неба на землю свалилось.", options: ["Снег", "Лёд", "Иней", "Облако"], correct: 0 },
         { type: 'image', question: "Кадр из фильма, где мальчик остался один дома и защищает дом от воров. Как называется этот фильм?", src: "pic_10.jpg", options: ["Один дома", "Гарри Поттер", "Полярный экспресс", "Гринч"], correct: 0 },
         { type: 'text', question: "Как называется головной убор Деда Мороза?", options: ["Шапка", "Колпак", "Боярская шапка", "Венок"], correct: 0 }
     ],
     11: [
-        { type: 'audio', question: "Как называется эта песня?", src: "music_11.mp3", options: ["Last Christmas", "Let It Snow", "Jingle Bells", "All I Want for Christmas Is You"], correct: 0 },
+        { type: 'audio', question: "Знаменитая песня «Last Christmas» группы Wham!.", src: "music_11.mp3", options: ["Last Christmas", "Let It Snow", "Jingle Bells", "All I Want for Christmas Is You"], correct: 0 },
         { type: 'text', question: "Откуда эта цитата: 'Ты не поверишь, я сейчас в Ленинграде...'", options: ["Ирония судьбы", "Служебный роман", "Чародеи", "Ёлки"], correct: 0 },
         { type: 'text', question: "Побелело за ночь всюду, а у нас в квартире чудо! За окошком двор исчез, там волшебный лес.", options: ["Иней / Мороз", "Снег", "Вьюга", "Туман"], correct: 0 },
         { type: 'image', question: "Какое животное является символом 2027 года по восточному календарю?", src: "pic_11.jpg", options: ["Коза / Овца", "Змея", "Лошадь", "Обезьяна"], correct: 0 },
         { type: 'text', question: "Как называется природное явление, когда снег падает крупными хлопьями?", options: ["Снегопад", "Вьюга", "Метель", "Пурга"], correct: 0 }
     ],
     12: [
-        { type: 'audio', question: "Из какого балета эта композиция?", src: "music_12.mp3", options: ["Щелкунчик", "Лебединое озеро", "Спящая красавица", "Золушка"], correct: 0 },
+        { type: 'audio', question: "Музыка из балета «Щелкунчик» (Чайковский).", src: "music_12.mp3", options: ["Щелкунчик", "Лебединое озеро", "Спящая красавица", "Золушка"], correct: 0 },
         { type: 'text', question: "Как зовут собаку Гринча?", options: ["Макс", "Шарик", "Рекс", "Бобик"], correct: 0 },
-        { type: 'text', question: "Три комочка друг на друге, Нос — морковка, шарф в кругу. Ведро сверху — вот так чудо! Рады дети все ему.", options: ["Снеговик", "Снегурочка", "Дед Мороз", "Сугроб"], correct: 0 },
+        { type: 'text', question: "Кто поляны белит белым, и на стенах пишет мелом? Шьёт пуховые перины, разукрасил витрины?", options: ["Мороз", "Снег", "Ветер", "Художник"], correct: 0 },
         { type: 'image', question: "Что это за атрибут, который вешают на дверь?", src: "pic_12.jpg", options: ["Венок", "Гирлянда", "Мишура", "Бант"], correct: 0 },
         { type: 'text', question: "Как называется украшение на ёлку в виде длинной ленты из блестящего материала?", options: ["Мишура / Дождик", "Гирлянда", "Бусы", "Лента"], correct: 0 }
     ],
     13: [
-        { type: 'audio', question: "Как называется эта песня?", src: "music_13.mp3", options: ["Новогодняя", "А снег идёт", "Снежинка", "Зима"], correct: 0 },
+        { type: 'audio', question: "Эта песня Дискотеки Аварии стала главным хитом всех новогодних корпоративов. Как она называется?", src: "music_13.mp3", options: ["Новогодняя", "А снег идёт", "Снежинка", "Зима"], correct: 0 },
         { type: 'text', question: "В каком фильме герой в новогоднюю ночь случайно попадает в прошлое и встречает Ивана Грозного?", options: ["Иван Васильевич меняет профессию", "Ирония судьбы", "Чародеи", "Ёлки"], correct: 0 },
         { type: 'text', question: "Пусть я птичка-невеличка, у меня, друзья, привычка: как начнутся холода — прямо с севера сюда.", options: ["Снегирь", "Синица", "Воробей", "Голубь"], correct: 0 },
         { type: 'image', question: "Кадр из мультфильма, где звучит песня «Расскажи, Снегурочка». Как он называется?", src: "pic_13.jpg", options: ["Ну, погоди!", "Простоквашино", "Умка", "Щелкунчик"], correct: 0 },
         { type: 'text', question: "Сколько месяцев в году?", options: ["12", "10", "11", "13"], correct: 0 }
     ],
     14: [
-        { type: 'audio', question: "Что вы слышите?", src: "music_14.mp3", options: ["Вьюга / Метель", "Салют", "Хлопушка", "Куранты"], correct: 0 },
-        { type: 'text', question: "Какой цветок должна была принести Падчерица, чтобы угодить Королеве?", options: ["Подснежник", "Роза", "Ромашка", "Тюльпан"], correct: 0 },
+        { type: 'audio', question: "Что вы слышите? (Звук сильного ветра с метелью).", src: "music_14.mp3", options: ["Вьюга / Метель", "Салют", "Хлопушка", "Куранты"], correct: 0 },
+        { type: 'text', question: "В каком мультфильме медвежонок и его мама пели колыбельную?", options: ["Умка", "Простоквашино", "Ну, погоди!", "Смешарики"], correct: 0 },
         { type: 'text', question: "Все лето стояли, зимы ожидали. Дождались поры — помчались с горы.", options: ["Санки", "Лыжи", "Коньки", "Сноуборд"], correct: 0 },
         { type: 'image', question: "Кадр из мультика, где маленький медвежонок поёт колыбельную. Как называется этот мультфильм?", src: "pic_14.jpg", options: ["Умка", "Простоквашино", "Ну, погоди!", "Смешарики"], correct: 0 },
         { type: 'text', question: "Как называется белая, пушистая, холодная «вата», падающая с неба?", options: ["Снег", "Лёд", "Иней", "Облако"], correct: 0 }
     ],
     15: [
-        { type: 'audio', question: "Из какого мультсериала эта песня?", src: "music_15.mp3", options: ["Смешарики", "Маша и Медведь", "Лунтик", "Три кота"], correct: 0 },
-        { type: 'text', question: "Кто главный злодей в 'Щелкунчике'?", options: ["Крысиный король", "Волк", "Кощей", "Баба-Яга"], correct: 0 },
+        { type: 'audio', question: "Песня «Новогодняя колыбельная» из этого мультсериала.", src: "music_15.mp3", options: ["Смешарики", "Маша и Медведь", "Лунтик", "Три кота"], correct: 0 },
+        { type: 'text', question: "В каком фильме герой по имени Гарри получает мантию-невидимку на Рождество?", options: ["Гарри Поттер", "Властелин колец", "Хроники Нарнии", "Фантастические твари"], correct: 0 },
         { type: 'text', question: "Едва повеяло зимой, они всегда со мной. Две сестрицы-близнецы по имени...", options: ["Рукавицы", "Носочки", "Валенки", "Шапки"], correct: 0 },
         { type: 'image', question: "Кадр из мультфильма, где мальчик, кот и пёс встречают Новый год в деревне. Как он называется?", src: "pic_15.jpg", options: ["Простоквашино", "Умка", "Ну, погоди!", "Смешарики"], correct: 0 },
-        { type: 'text', question: "Картонная коробка с узорами, перевязанная лентой и с бантом сверху.", options: ["Подарок", "Посылка", "Сюрприз", "Коробка"], correct: 0 }
+        { type: 'text', question: "Как называется обувь, которую надевают поверх сапог, чтобы кататься на санках?", options: ["Валенки", "Коньки", "Лыжи", "Галоши"], correct: 0 }
     ],
     16: [
-        { type: 'audio', question: "Как называется эта песня?", src: "music_16.mp3", options: ["Jingle Bells", "Last Christmas", "Let It Snow", "All I Want for Christmas Is You"], correct: 0 },
+        { type: 'audio', question: "Песня «Jingle Bells».", src: "music_16.mp3", options: ["Jingle Bells", "Last Christmas", "Let It Snow", "All I Want for Christmas Is You"], correct: 0 },
         { type: 'text', question: "Куда пошел снеговик в мультике 'Снеговик-почтовик'?", options: ["к Деду Морозу", "В лес", "В город", "На северный полюс"], correct: 0 },
-        { type: 'text', question: "Не часы, а громко бьют, Ночь волшебную зовут. Все встают, бокалы поднимают — Новый год встречать желают.", options: ["Куранты", "Будильник", "Часы", "Колокол"], correct: 0 },
+        { type: 'text', question: "Что за звездочки сквозные на пальто и на платке? Все сквозные, вырезные, а возьмешь — вода в руке.", options: ["Снежинки", "Звезды", "Льдинки", "Капли"], correct: 0 },
         { type: 'image', question: "Что за новогодний атрибут на фото?", src: "pic_16.jpg", options: ["Колокольчик", "Шар", "Шишка", "Снежинка"], correct: 0 },
         { type: 'text', question: "Как называется праздник, который мы отмечаем 1 января?", options: ["Новый год", "Рождество", "Масленица", "Старый Новый год"], correct: 0 }
     ],
     17: [
-        { type: 'audio', question: "Что вы слышите?", src: "music_17.mp3", options: ["Треск дров / Камин", "Салют", "Хлопушка", "Вьюга"], correct: 0 },
+        { type: 'audio', question: "Что вы слышите? (Звук потрескивания дров).", src: "music_17.mp3", options: ["Треск дров / Камин", "Салют", "Хлопушка", "Вьюга"], correct: 0 },
         { type: 'text', question: "Как называется фильм, где девочка попала в мир сладостей и противостояла крысам?", options: ["Щелкунчик", "Гринч", "Полярный экспресс", "Один дома"], correct: 0 },
-        { type: 'text', question: "Громко хлопнет — и конфетти Разлетится на пути. Праздник сразу веселей, Все кричат: «Ура, скорей!»", options: ["Хлопушка", "Салют", "Фейерверк", "Петарда"], correct: 0 },
+        { type: 'text', question: "Всю зиму лежал, а весной убежал.", options: ["Снег", "Лёд", "Санки", "Лыжи"], correct: 0 },
         { type: 'image', question: "Кадр из мультфильма, где мальчик и девочка спасают Новый год. Как он называется?", src: "pic_17.jpg", options: ["Новогодние приключения Маши и Вити", "Простоквашино", "Умка", "Ну, погоди!"], correct: 0 },
         { type: 'text', question: "Как называется зимняя обувь, свалянная из шерсти?", options: ["Валенки", "Коньки", "Лыжи", "Галоши"], correct: 0 }
     ],
     18: [
-        { type: 'audio', question: "Что вы слышите?", src: "music_18.mp3", options: ["Скрип саней", "Хруст снега", "Треск дров", "Вьюга"], correct: 0 },
+        { type: 'audio', question: "Что вы слышите? (Звук скрипа полозьев саней по снегу).", src: "music_18.mp3", options: ["Скрип саней", "Хруст снега", "Треск дров", "Вьюга"], correct: 0 },
         { type: 'text', question: "Как зовут главного героя, который остался один дома?", options: ["Кевин", "Макс", "Джек", "Гарри"], correct: 0 },
-        { type: 'text', question: "Не конфета, не печенье, Но висит на ветке смело. Сладкий, с глазурью, узорный — Всем ребятам очень милый.", options: ["Пряник", "Печенье", "Торт", "Блин"], correct: 0 },
+        { type: 'text', question: "Две курносые подружки не отстанут друг от дружки. Обе по снегу бегут, обе песенки поют.", options: ["Лыжи", "Коньки", "Санки", "Сани"], correct: 0 },
         { type: 'image', question: "Кадр из мультика, где зелёный персонаж не любит Рождество. Как он называется?", src: "pic_18.jpg", options: ["Гринч", "Джек", "Макс", "Шрек"], correct: 0 },
         { type: 'text', question: "Как называется зимний головной убор?", options: ["Шапка", "Панама", "Кепка", "Бейсболка"], correct: 0 }
     ],
     19: [
-        { type: 'audio', question: "Что вы слышите?", src: "music_19.mp3", options: ["Хруст снега", "Скрип саней", "Треск дров", "Вьюга"], correct: 0 },
+        { type: 'audio', question: "Что вы слышите? (Звук хруста снега под ногами).", src: "music_19.mp3", options: ["Хруст снега", "Скрип саней", "Треск дров", "Вьюга"], correct: 0 },
         { type: 'text', question: "Как называется фильм, где мальчик и девочка попали в сказку, придя под елкой?", options: ["Новогодние приключения Маши и Вити", "Простоквашино", "Умка", "Ну, погоди!"], correct: 0 },
-        { type: 'text', question: "Тонкой змейкой вьётся лентой, Облегает ветки смело, Блеск даёт и настроение — Это чудо новогоднее.", options: ["Мишура", "Гирлянда", "Лента", "Бусы"], correct: 0 },
+        { type: 'text', question: "Кто с огромнейшим мешком, через лес идёт пешком? Это Дедушка...", options: ["Мороз", "Санта", "Гринч", "Петя"], correct: 0 },
         { type: 'image', question: "Что за новогодняя игрушка на фото?", src: "pic_19.jpg", options: ["Шар", "Шишка", "Сосулька", "Звезда"], correct: 0 },
         { type: 'text', question: "Как называется основной атрибут, на который вешают игрушки?", options: ["Ёлка", "Стена", "Дверь", "Окно"], correct: 0 }
     ],
     20: [
-        { type: 'audio', question: "Что за песня?", src: "music_20.mp3", options: ["All I Want for Christmas Is You", "Last Christmas", "Let It Snow", "Jingle Bells"], correct: 0 },
+        { type: 'audio', question: "Знаменитая песня «All I Want for Christmas Is You».", src: "music_20.mp3", options: ["All I Want for Christmas Is You", "Last Christmas", "Let It Snow", "Jingle Bells"], correct: 0 },
         { type: 'text', question: "В каком фильме мальчик поймал двух воров в ловушки?", options: ["Один дома", "Гарри Поттер", "Полярный экспресс", "Гринч"], correct: 0 },
-        { type: 'text', question: "Круглый, звонкий, на двери висит, Дом от холода и зла хранит. Зелёные ветки, ягоды горят — Уют и радость в дом спешат.", options: ["Новогодний венок", "Гирлянда", "Венок", "Бант"], correct: 0 },
+        { type: 'text', question: "Без рук, без ног, а рисовать умеет.", options: ["Мороз", "Снег", "Ветер", "Художник"], correct: 0 },
         { type: 'image', question: "Кадр из фильма-сказки, где Дед Мороз спасает Снегурочку от волка. Как он называется?", src: "pic_20.jpg", options: ["Дед Мороз и серый волк", "Снеговик-почтовик", "Ну, погоди!", "Умка"], correct: 0 },
         { type: 'text', question: "Как называется падающая с неба ледяная крупа?", options: ["Град", "Снег", "Дождь", "Иней"], correct: 0 }
     ],
     21: [
-        { type: 'audio', question: "Что вы слышите?", src: "music_21.mp3", options: ["Шуршание бумаги / Подарок", "Хруст снега", "Треск дров", "Салют"], correct: 0 },
+        { type: 'audio', question: "Что вы слышите? (Звук шуршащей бумаги / разворачивания подарков).", src: "music_21.mp3", options: ["Шуршание бумаги / Подарок", "Хруст снега", "Треск дров", "Салют"], correct: 0 },
         { type: 'text', question: "Откуда цитата: «Кто не верит в чудо — никогда его не увидит»?", options: ["Новогодние приключения Маши и Вити", "Простоквашино", "Умка", "Ну, погоди!"], correct: 0 },
         { type: 'text', question: "Змейкой вьются в небе ленты, радуются все моменты. Ввысь взлетают, как салют, это яркий...", options: ["Фейерверк", "Салют", "Хлопушка", "Петарда"], correct: 0 },
         { type: 'image', question: "Кадр из популярного фильма про юного волшебника, где герои отмечают Рождество в школе магии. Как называется этот фильм?", src: "pic_21.jpg", options: ["Гарри Поттер", "Властелин колец", "Хроники Нарнии", "Фантастические твари"], correct: 0 },
-        { type: 'text', question: "Как называется ткань с узором, чтобы накрыть стол и сделать его по-настоящему нарядным.", options: ["Скатерть", "Салфетка", "Плед", "Покрывало"], correct: 0 }
+        { type: 'text', question: "Как называется праздничный огонь в небе?", options: ["Фейерверк / Салют", "Костёр", "Пожар", "Молния"], correct: 0 }
     ],
     22: [
-        { type: 'audio', question: "Как называется эта песня?", src: "music_22.mp3", options: ["Новогодние игрушки", "Новогодняя", "Снежинка", "Зима"], correct: 0 },
-        { type: 'text', question: "В каком мультфильме медвежонок и его мама пели колыбельную?", options: ["Умка", "Простоквашино", "Ну, погоди!", "Смешарики"], correct: 0 },
-        { type: 'text', question: "Он горит, но не сжигает, Искрами вокруг играет. Держи крепче, не зевай — Праздник ярче, так и знай.", options: ["Бенгальский огонь", "Свеча", "Костёр", "Фейерверк"], correct: 0 },
+        { type: 'audio', question: "Песня «Новогодние игрушки».", src: "music_22.mp3", options: ["Новогодние игрушки", "Новогодняя", "Снежинка", "Зима"], correct: 0 },
+        { type: 'text', question: "Кто главный злодей в 'Щелкунчике'?", options: ["Крысиный король", "Волк", "Кощей", "Баба-Яга"], correct: 0 },
+        { type: 'text', question: "Он с усами, но не кот, с бородой, но не козёл. Он с мешком, но не почтальон. Кто это?", options: ["Дед Мороз", "Санта-Клаус", "Гринч", "Леший"], correct: 0 },
         { type: 'image', question: "Кадр из мультфильма, где ёжик, медвежонок и другие звери встречают Новый год. Как он называется?", src: "pic_22.jpg", options: ["Смешарики", "Маша и Медведь", "Лунтик", "Три кота"], correct: 0 },
         { type: 'text', question: "Как называется зимнее пальто на пуху?", options: ["Пуховик", "Шуба", "Куртка", "Пальто"], correct: 0 }
     ],
     23: [
-        { type: 'audio', question: "Что вы слышите?", src: "music_23.mp3", options: ["Хлопушка", "Салют", "Куранты", "Бубенцы"], correct: 0 },
-        { type: 'text', question: "В мультфильме '12 месяцев' какой месяц первым откликнулся на беду девочки и разрешил братьям собраться у костра, чтобы помочь ей?", options: ["Январь", "Февраль", "Март", "Декабрь"], correct: 0 },
+        { type: 'audio', question: "Что вы слышите? (Праздничный хлопок).", src: "music_23.mp3", options: ["Хлопушка", "Салют", "Куранты", "Бубенцы"], correct: 0 },
+        { type: 'text', question: "В каком фильме есть фраза «Какая гадость эта ваша заливная рыба!»", options: ["Ирония судьбы", "Служебный роман", "Чародеи", "Ёлки"], correct: 0 },
         { type: 'text', question: "К нам приходит он зимой, в красной шубе с бородой. С ним подарки и мешок. Кто же это?", options: ["Дед Мороз", "Санта-Клаус", "Гринч", "Петя"], correct: 0 },
         { type: 'image', question: "Кадр из известного новогоднего балета, где девочка сражается с крысиным королём. Как называется этот балет?", src: "pic_23.jpg", options: ["Щелкунчик", "Лебединое озеро", "Спящая красавица", "Золушка"], correct: 0 },
         { type: 'text', question: "Сколько дней в декабре?", options: ["31", "30", "28", "29"], correct: 0 }
     ],
     24: [
-        { type: 'audio', question: "Как называется эта песня?", src: "music_24.mp3", options: ["Let It Snow", "Last Christmas", "Jingle Bells", "All I Want for Christmas Is You"], correct: 0 },
+        { type: 'audio', question: "Песня «Let It Snow».", src: "music_24.mp3", options: ["Let It Snow", "Last Christmas", "Jingle Bells", "All I Want for Christmas Is You"], correct: 0 },
         { type: 'text', question: "В каком фильме главный герой случайно улетел в Ленинград, перепутав улицы?", options: ["Ирония судьбы", "Служебный роман", "Чародеи", "Ёлки"], correct: 0 },
         { type: 'text', question: "Я прихожу с подарками, блещу огнями яркими, нарядная, забавная, на Новый год я главная.", options: ["Ёлка", "Снегурочка", "Звезда", "Снежинка"], correct: 0 },
         { type: 'image', question: "Кадр из мультфильма, где маленький белый медвежонок ищет маму и поёт колыбельную. Как называется этот мультфильм?", src: "pic_24.jpg", options: ["Умка", "Простоквашино", "Ну, погоди!", "Смешарики"], correct: 0 },
-        { type: 'text', question: "Это твёрдая прозрачная сладость на палочке — часто с новогодним узором, её любят вешать на ёлку.", options: ["Леденец", "Карамель", "Конфета", "Пряник"], correct: 0 }
+        { type: 'text', question: "Как называется блюдо, которое традиционно готовят на Новый год и заправляют майонезом?", options: ["Оливье", "Винегрет", "Мимоза", "Цезарь"], correct: 0 }
     ]
 };
 
@@ -623,6 +626,7 @@ function handleRegister(event) {
 }
 
 function getTodayDayNumber() {
+    if (TEST_MODE) return 1;
     const now = new Date();
     if (now.getMonth() !== 11 || now.getFullYear() !== YEAR) return null;
     const day = now.getDate();
@@ -631,6 +635,7 @@ function getTodayDayNumber() {
 
 function getDayStatus(day) {
     if (state.progress[day]?.completed) return 'completed';
+    if (TEST_MODE) return 'available';
     const today = getTodayDayNumber();
     if (today === null) return 'locked';
     if (day === today) return 'available';
@@ -674,6 +679,7 @@ function renderTree() {
     stage.appendChild(star);
 }
 
+// Функция запуска после того, как DOM полностью отрисуется
 window.onload = () => {
     loadData();
     const logoContainer = document.getElementById('logoContainer');
@@ -695,13 +701,18 @@ function startCalendar() {
     renderTree();
     updateTodayInfo();
     showScreen('calendar');
+    
+    // Даем время экрану отрисоваться перед запуском анимации
     setTimeout(() => runIntroCinematic(), 600);
 }
 
 function updateTodayInfo() {
     const info = document.getElementById('todayInfo');
-    const today = getTodayDayNumber();
-    info.textContent = today !== null ? `Сегодня ${today} декабря · нажми на шар №${today}` : 'Ёлка откроется 1 декабря';
+    if (TEST_MODE) info.textContent = 'Режим тестирования: доступны все дни';
+    else {
+        const today = getTodayDayNumber();
+        info.textContent = today !== null ? `Сегодня ${today} декабря · нажми на шар №${today}` : 'Ёлка откроется 1 декабря';
+    }
 }
 
 function zoomToPoint(targetLeft, targetTop, isStar = false, callback = null) {
@@ -739,8 +750,8 @@ function zoomToPoint(targetLeft, targetTop, isStar = false, callback = null) {
 }
 
 function runIntroCinematic() {
-    const today = getTodayDayNumber() || 1;
-    const target = ORNAMENT_POSITIONS[today] || ORNAMENT_POSITIONS[1];
+    const today = TEST_MODE ? 1 : getTodayDayNumber();
+    const target = (today && ORNAMENT_POSITIONS[today]) ? ORNAMENT_POSITIONS[today] : ORNAMENT_POSITIONS[1];
     const isStar = (today === 24);
 
     const camera = document.getElementById('camera');
@@ -832,7 +843,7 @@ function showScreen(name) {
 
 function backToCalendar() {
     stopTimer();
-    if (testActive && !confirm('Выйти из теста? Прогресс текущего дня будет сохранен.')) return;
+    if (testActive && !confirm('Выйти из теста? Прогресс текущего дня будет потерян.')) return;
     testActive = false;
     showScreen('calendar');
     renderTree();
@@ -847,20 +858,7 @@ function openTest(day) {
         showToast("Вопросы для этого дня еще не добавлены в код!");
         return;
     }
-    
-    // Проверяем, есть ли сохраненный прогресс для этого дня
-    let answers = JSON.parse(localStorage.getItem(STORAGE_KEY_ANSWERS) || '{}');
-    if (answers[day] && answers[day].length > 0) {
-        currentQuestion = answers[day].length;
-    } else {
-        currentQuestion = 0;
-    }
-    
-    if (currentQuestion >= questions.length) {
-        showToast("Вы уже ответили на все вопросы этого дня!");
-        return;
-    }
-
+    currentQuestion = 0;
     score = 0;
     selectedAnswer = null;
     isTransitioning = false;
@@ -957,7 +955,7 @@ function selectOption(index, div, shuffledOptions) {
     
     if (isCorrect) score++;
     
-    saveAnswerToLocal(currentDay, currentQuestion, shuffledOptions[index]);
+    saveAnswerToLocal(currentDay, currentQuestion, isCorrect);
 
     setTimeout(() => {
         currentQuestion++;
@@ -966,11 +964,11 @@ function selectOption(index, div, shuffledOptions) {
     }, 600);
 }
 
-function saveAnswerToLocal(day, qIndex, answerText) {
-    let answers = JSON.parse(localStorage.getItem(STORAGE_KEY_ANSWERS) || '{}');
+function saveAnswerToLocal(day, qIndex, isCorrect) {
+    let answers = JSON.parse(localStorage.getItem('advent_answers') || '{}');
     if (!answers[day]) answers[day] = [];
-    answers[day][qIndex] = answerText;
-    localStorage.setItem(STORAGE_KEY_ANSWERS, JSON.stringify(answers));
+    answers[day][qIndex] = isCorrect ? 1 : 0;
+    localStorage.setItem('advent_answers', JSON.stringify(answers));
 }
 
 function finishDayAndShowCurtains() {
@@ -982,13 +980,6 @@ function finishDayAndShowCurtains() {
     saveProgress();
     renderTree();
 
-    // Считаем баллы заново для отправки в базу
-    let dayAnswers = JSON.parse(localStorage.getItem(STORAGE_KEY_ANSWERS) || '{}')[currentDay] || [];
-    let dayScore = 0;
-    dayAnswers.forEach((ans, i) => {
-        if (ans === questions[i].options[questions[i].correct]) dayScore++;
-    });
-
     async function saveToSupabase() {
         const { data, error } = await supabaseClient
             .from('Advent27')
@@ -996,12 +987,14 @@ function finishDayAndShowCurtains() {
                 name: currentUser.name + ' ' + currentUser.surname, 
                 class: currentUser.class, 
                 day: currentDay, 
-                score: dayScore, 
+                score: score, 
                 time: timeSpent 
             }]);
         if (error) console.error('Ошибка Supabase:', error);
     }
     saveToSupabase();
+
+    document.getElementById('screen-test').classList.remove('active');
 
     if (currentDay === 24) {
         showResultsScreen();
@@ -1013,12 +1006,6 @@ function finishDayAndShowCurtains() {
     const curtainText = document.getElementById('curtainText');
     curtainLeft.classList.add('open');
     curtainRight.classList.add('open');
-    
-    // Скрываем экран теста ТОЛЬКО когда занавес закрылся
-    setTimeout(() => {
-        document.getElementById('screen-test').classList.remove('active');
-    }, 1200); // 1.2s это время, за которое занавес доезжает (transition)
-
     setTimeout(() => curtainText.classList.add('show'), 1000);
     setTimeout(() => curtainText.classList.remove('show'), 3200);
     setTimeout(() => { curtainLeft.classList.remove('open'); curtainRight.classList.remove('open'); }, 4200);
@@ -1030,7 +1017,7 @@ function finishDayAndShowCurtains() {
 }
 
 function showResultsScreen() {
-    const answers = JSON.parse(localStorage.getItem(STORAGE_KEY_ANSWERS) || '{}');
+    const answers = JSON.parse(localStorage.getItem('advent_answers') || '{}');
     let total = 0;
     let tbody = document.getElementById('resultsBody');
     tbody.innerHTML = '';
@@ -1038,11 +1025,7 @@ function showResultsScreen() {
     for (let d = 1; d <= 24; d++) {
         let dayScore = 0;
         if (answers[d]) {
-            answers[d].forEach((ans, i) => {
-                if (ALL_DAYS_QUESTIONS[d] && ALL_DAYS_QUESTIONS[d][i] && ans === ALL_DAYS_QUESTIONS[d][i].options[ALL_DAYS_QUESTIONS[d][i].correct]) {
-                    dayScore++;
-                }
-            });
+            dayScore = answers[d].reduce((a, b) => a + b, 0);
         }
         total += dayScore;
         
@@ -1054,7 +1037,6 @@ function showResultsScreen() {
     showScreen('results');
 }
 
-// ЗАЩИТА
 window.addEventListener('beforeunload', (e) => { if (testActive) { e.preventDefault(); e.returnValue = 'Вы уверены?'; return e.returnValue; } });
 document.addEventListener('visibilitychange', () => { if (document.hidden && testActive) registerViolation('Уход со страницы'); });
 document.addEventListener('contextmenu', (e) => { if (testActive) e.preventDefault(); });
@@ -1119,6 +1101,7 @@ function showToast(message) {
     init(); requestAnimationFrame(draw);
 })();
 
+// Запуск логики после загрузки DOM
 document.addEventListener('DOMContentLoaded', () => {
     loadData();
     const logoContainer = document.getElementById('logoContainer');
