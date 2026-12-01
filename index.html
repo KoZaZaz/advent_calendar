@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
+<meta charset="UTF-8"
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Новогодний Адвент-календарь</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -981,17 +981,48 @@ function finishDayAndShowCurtains() {
     renderTree();
 
     async function saveToSupabase() {
-        const { data, error } = await supabaseClient
-            .from('Advent27')
-            .insert([{ 
-                name: currentUser.name + ' ' + currentUser.surname, 
-                class: currentUser.class, 
-                day: currentDay, 
-                score: score, 
-                time: timeSpent 
-            }]);
-        if (error) console.error('Ошибка Supabase:', error);
+    // Проверяем, что пользователь залогинен
+    if (!currentUser || !currentDay) return;
+
+    let dayAnswers = JSON.parse(localStorage.getItem(STORAGE_KEY_ANSWERS) || '{}')[currentDay] || [];
+    let dayScore = 0;
+    
+    // Считаем баллы заново перед отправкой
+    for (let i = 0; i < questions.length; i++) {
+        const q = questions[i];
+        const savedAnswer = dayAnswers[i];
+        if (savedAnswer === q.options[q.correct]) {
+            dayScore++;
+        }
     }
+
+    const timeSpent = Math.floor((Date.now() - dayStartTime) / 1000);
+
+    try {
+        // Отправляем данные с принудительной датой
+        const { error } = await supabaseClient
+            .from('Advent27')
+            .insert({
+                name: currentUser.name + ' ' + currentUser.surname,
+                class: currentUser.class,
+                day: currentDay,
+                score: dayScore,
+                time: timeSpent,
+                created_at: new Date().toISOString() 
+            });
+
+        if (error) {
+            console.error('Ошибка вставки:', error.message);
+            showToast('Ошибка сохранения результата: ' + error.message);
+        } else {
+            console.log('Результат успешно сохранен!');
+            showToast('Результат сохранен! ✓');
+        }
+    } catch (e) {
+        console.error('Критическая ошибка сети:', e);
+        showToast('Сетевая ошибка. Проверь интернет.');
+    }
+}
     saveToSupabase();
 
     document.getElementById('screen-test').classList.remove('active');
